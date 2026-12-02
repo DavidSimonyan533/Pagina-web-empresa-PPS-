@@ -161,3 +161,13 @@ def test_totp_vectores_rfc6238():
     secreto = base64.b32encode(b"12345678901234567890").decode()
     assert totp._codigo(secreto, 59 // 30) == "287082"
     assert totp._codigo(secreto, 1111111109 // 30) == "081804"
+
+
+def test_no_arranca_con_secret_key_de_ejemplo():
+    """Mejora PPS: la app se niega a arrancar con la SECRET_KEY de .env.example o con una corta."""
+    base = {"SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:"}
+    for clave in ("cambia-esto-por-una-clave-larga-y-aleatoria", "corta"):
+        with pytest.raises(RuntimeError, match="SECRET_KEY insegura"):
+            create_app({**base, "SECRET_KEY": clave})
+    # Con una clave larga y aleatoria arranca con normalidad
+    assert create_app({**base, "SECRET_KEY": "a" * 64}) is not None

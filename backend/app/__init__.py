@@ -5,6 +5,9 @@ from .config import Config
 from .extensions import csrf, db, limiter, login_manager
 from .security import hash_password
 
+# Valores que aparecen en .env.example: cualquiera puede leerlos en el repositorio.
+CLAVES_DE_EJEMPLO = {"cambia-esto-por-una-clave-larga-y-aleatoria", "changeme", "secret", "dev"}
+
 
 def create_app(test_config=None):
     app = Flask(__name__)
@@ -12,8 +15,16 @@ def create_app(test_config=None):
     if test_config:
         app.config.update(test_config)
 
-    if not app.config.get("SECRET_KEY"):
+    secret = app.config.get("SECRET_KEY")
+    if not secret:
         raise RuntimeError("Falta SECRET_KEY. Copia .env.example a .env y rellénalo.")
+    # Mejora PPS: no arrancar con la clave de ejemplo (es pública en GitHub) ni con una clave corta.
+    if not app.config.get("TESTING"):
+        if secret in CLAVES_DE_EJEMPLO or len(secret) < 32:
+            raise RuntimeError(
+                "SECRET_KEY insegura: es la de ejemplo o tiene menos de 32 caracteres. "
+                "Genera una con: python -c \"import secrets; print(secrets.token_hex(32))\""
+            )
     if not app.config.get("SQLALCHEMY_DATABASE_URI"):
         raise RuntimeError("Faltan las variables POSTGRES_* en el archivo .env.")
 
